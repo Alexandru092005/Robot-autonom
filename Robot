@@ -1,0 +1,170 @@
+#include <Wire.h>
+#include <LiquidCrystal_I2C.h>
+#include <Servo.h>
+
+
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+
+#define IN1 6
+#define IN2 7
+#define IN3 12
+#define IN4 13
+#define IN5 5
+#define IN6 4
+#define IN7 3
+#define IN8 2
+
+
+#define TRIG 10
+#define ECHO 11
+
+
+#define SERVO_PIN 9
+Servo servo;
+
+
+long readDistance() {
+  digitalWrite(TRIG, LOW);
+  delayMicroseconds(2);
+
+  digitalWrite(TRIG, HIGH);
+  delayMicroseconds(10);
+
+  digitalWrite(TRIG, LOW);
+
+  long duration = pulseIn(ECHO, HIGH, 30000); 
+
+  long dist = duration * 0.034 / 2;
+
+  if (dist == 0 || dist > 300) dist = 300; 
+
+  return dist;
+}
+
+
+void moveForward() {
+  digitalWrite(IN1, LOW); digitalWrite(IN2, HIGH);
+  digitalWrite(IN3, LOW); digitalWrite(IN4, HIGH);
+  digitalWrite(IN5, LOW); digitalWrite(IN6, HIGH);
+  digitalWrite(IN7, LOW); digitalWrite(IN8, HIGH);
+}
+
+void moveBackward() {
+  digitalWrite(IN1, HIGH); digitalWrite(IN2, LOW);
+  digitalWrite(IN3, HIGH); digitalWrite(IN4, LOW);
+  digitalWrite(IN5, HIGH); digitalWrite(IN6, LOW);
+  digitalWrite(IN7, HIGH); digitalWrite(IN8, LOW);
+}
+
+void stopMotors() {
+  digitalWrite(IN1, LOW); digitalWrite(IN2, LOW);
+  digitalWrite(IN3, LOW); digitalWrite(IN4, LOW);
+  digitalWrite(IN5, LOW); digitalWrite(IN6, LOW);
+  digitalWrite(IN7, LOW); digitalWrite(IN8, LOW);
+}
+
+void turnLeft() {
+  digitalWrite(IN1, HIGH); digitalWrite(IN2, LOW);
+  digitalWrite(IN3, LOW); digitalWrite(IN4, HIGH);
+  digitalWrite(IN5, HIGH); digitalWrite(IN6, LOW);
+  digitalWrite(IN7, LOW); digitalWrite(IN8, HIGH);
+}
+
+void turnRight() {
+  digitalWrite(IN1, LOW); digitalWrite(IN2, HIGH);
+  digitalWrite(IN3, HIGH); digitalWrite(IN4, LOW);
+  digitalWrite(IN5, LOW); digitalWrite(IN6, HIGH);
+  digitalWrite(IN7, HIGH); digitalWrite(IN8, LOW);
+}
+
+
+long lookLeft() {
+  servo.write(30);      
+  delay(400);
+  long d = readDistance();
+  servo.write(90);
+  delay(200);
+  return d;
+}
+
+long lookRight() {
+  servo.write(150);     
+  delay(400);
+  long d = readDistance();
+  servo.write(90);
+  delay(200);
+  return d;
+}
+
+
+void setup() {
+
+  pinMode(IN1, OUTPUT); pinMode(IN2, OUTPUT);
+  pinMode(IN3, OUTPUT); pinMode(IN4, OUTPUT);
+  pinMode(IN5, OUTPUT); pinMode(IN6, OUTPUT);
+  pinMode(IN7, OUTPUT); pinMode(IN8, OUTPUT);
+
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+
+  servo.attach(SERVO_PIN);
+  servo.write(90); 
+
+  lcd.init();
+  lcd.backlight();
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("Robot pornit");
+  delay(1000);
+}
+
+
+void loop() {
+
+  long dist = readDistance();
+
+
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("Distanta:");
+  lcd.setCursor(0, 1);
+  lcd.print(dist);
+  lcd.print(" cm");
+
+
+  if (dist > 25) {
+    moveForward();
+  }
+
+ 
+  else {
+
+    stopMotors();
+    delay(300);
+
+  
+    long right = lookRight();
+    long left  = lookLeft();
+
+    
+    if (right > left && right > 20) {
+       
+      turnRight();
+      delay(450);
+    } 
+    else if (left > right && left > 20) {
+      turnLeft();
+      delay(450);
+    } 
+    else {
+      
+      moveBackward();
+      delay(400);
+      turnRight();
+      delay(400);
+    }
+  }
+
+  delay(40);
+}
